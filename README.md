@@ -127,13 +127,35 @@ Do not put private API keys in `NEXT_PUBLIC_` variables. Add the same variable i
 
 ## Deploy to Cloudflare
 
-This project is intended for Cloudflare (Workers via OpenNext, or Pages), not Vercel.
+This project uses **OpenNext** (`@opennextjs/cloudflare`) on Cloudflare Workers.
 
-1. Push the repository to GitHub.
-2. Create or connect the project in the Cloudflare dashboard (Workers / OpenNext for Next.js App Router).
-3. Set `NEXT_PUBLIC_SITE_URL` to your Worker URL or custom domain (no trailing slash).
-4. Set `NEXT_PUBLIC_CONTACT_FORM_ENDPOINT` only if you are using a form service.
-5. Deploy. Later profile, project, and blog edits go live when you push to the connected branch (or redeploy manually).
+### Fix the Workers Builds commands
+
+The deploy fails if Cloudflare only runs `npm run build` (`next build`) and then `wrangler deploy`. OpenNext needs its own build so `.open-next` exists.
+
+In the Cloudflare dashboard → your Worker → **Settings** → **Build**:
+
+| Setting | Value |
+| --- | --- |
+| Build command | `npm run build:cloudflare` |
+| Deploy command | `npx wrangler deploy` |
+
+`npm run build:cloudflare` runs `opennextjs-cloudflare build`, which runs Next.js and then produces the Worker output.
+
+### First-time setup checklist
+
+1. Push this repository (including `wrangler.jsonc` and `open-next.config.ts`) to GitHub.
+2. Connect the repo in Cloudflare Workers Builds.
+3. Set the Build / Deploy commands as in the table above.
+4. In **Build variables and secrets**, set `NEXT_PUBLIC_SITE_URL` to your Worker URL or custom domain (no trailing slash).
+5. Set `NEXT_PUBLIC_CONTACT_FORM_ENDPOINT` only if you use a form service.
+6. Redeploy.
+
+Local deploy (optional):
+
+```bash
+npm run deploy
+```
 
 The OpenNext bundler may print warnings such as `equals-negative-zero` or `direct-eval`. Those come from dependencies and are usually safe to ignore unless the deploy ends with an Error.
 

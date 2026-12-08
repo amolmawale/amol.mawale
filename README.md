@@ -151,6 +151,8 @@ In the Cloudflare dashboard → your Worker → **Settings** → **Build**:
 
 Push these repo changes, then redeploy. You should see `OpenNext — Cloudflare build` in the logs before `wrangler deploy`.
 
+The Worker name in `wrangler.jsonc` must match the Cloudflare Worker (`my-portfolio`), including the `WORKER_SELF_REFERENCE` service binding.
+
 ### First-time setup checklist
 
 1. Push this repository (including `wrangler.jsonc` and `open-next.config.ts`) to GitHub.

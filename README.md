@@ -91,7 +91,7 @@ published: false
 4. Write the article in Markdown under the frontmatter. You can use headings, lists, quotes, tables, images, and fenced code blocks.
 5. Keep `published: false` while drafting. Only `published: true` articles appear on the site, in navigation, and in the sitemap.
 6. Put cover images in `public/images/blogs`.
-7. Commit the file and push to GitHub. On Vercel, that push starts a new deployment.
+7. Commit the file and push to GitHub. On Cloudflare, that push starts a new deployment when Git is connected.
 
 `content/blogs/sample-article.mdx` is an unpublished formatting sample. It is not shown on the site. Delete it when you no longer need the example.
 
@@ -111,7 +111,7 @@ NEXT_PUBLIC_SITE_URL=https://your-domain.com
 
 This value is used for canonical links, Open Graph URLs, the sitemap, and share links. Do not commit `.env.local`.
 
-If `NEXT_PUBLIC_SITE_URL` is empty, local development uses `http://localhost:3000`. On Vercel, the deployment host is used until you set the variable.
+If `NEXT_PUBLIC_SITE_URL` is empty, local development uses `http://localhost:3000`. On Cloudflare Pages, `CF_PAGES_URL` is used until you set the variable. For Workers, set `NEXT_PUBLIC_SITE_URL` explicitly.
 
 ## Contact form
 
@@ -123,16 +123,20 @@ To post the form to a service, set a public endpoint that accepts JSON `{ "name"
 NEXT_PUBLIC_CONTACT_FORM_ENDPOINT=https://formspree.io/f/your-form-id
 ```
 
-Do not put private API keys in `NEXT_PUBLIC_` variables. Add the same variable in the Vercel project settings for production.
+Do not put private API keys in `NEXT_PUBLIC_` variables. Add the same variable in the Cloudflare project settings for production.
 
-## Deploy to Vercel
+## Deploy to Cloudflare
+
+This project is intended for Cloudflare (Workers via OpenNext, or Pages), not Vercel.
 
 1. Push the repository to GitHub.
-2. Import the project in Vercel. The framework preset is Next.js.
-3. Set `NEXT_PUBLIC_SITE_URL` to your domain.
+2. Create or connect the project in the Cloudflare dashboard (Workers / OpenNext for Next.js App Router).
+3. Set `NEXT_PUBLIC_SITE_URL` to your Worker URL or custom domain (no trailing slash).
 4. Set `NEXT_PUBLIC_CONTACT_FORM_ENDPOINT` only if you are using a form service.
-5. Deploy. Later profile, project, and blog edits go live when you push to the connected branch.
+5. Deploy. Later profile, project, and blog edits go live when you push to the connected branch (or redeploy manually).
+
+The OpenNext bundler may print warnings such as `equals-negative-zero` or `direct-eval`. Those come from dependencies and are usually safe to ignore unless the deploy ends with an Error.
 
 ## Stack
 
-Next.js (App Router), React, TypeScript, Tailwind CSS, Motion, MDX, and deployment on Vercel. Personal records are static data. There is no database in this version.
+Next.js (App Router), React, TypeScript, Tailwind CSS, Motion, MDX, and deployment on Cloudflare. Personal records are static data. There is no database in this version.

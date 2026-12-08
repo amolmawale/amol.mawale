@@ -16,6 +16,10 @@ const nextConfig: NextConfig = {
 
 export default nextConfig;
 
-import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
-initOpenNextCloudflareForDev();
-
+// Local bindings helper for `next dev` only.
+// Calling this during `next build` makes Miniflare/workerd spawn on Windows,
+// which fails here with "spawn UNKNOWN" under Application Control.
+if (process.argv.includes("dev")) {
+  const { initOpenNextCloudflareForDev } = require("@opennextjs/cloudflare") as typeof import("@opennextjs/cloudflare");
+  initOpenNextCloudflareForDev();
+}

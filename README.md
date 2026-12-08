@@ -129,18 +129,27 @@ Do not put private API keys in `NEXT_PUBLIC_` variables. Add the same variable i
 
 This project uses **OpenNext** (`@opennextjs/cloudflare`) on Cloudflare Workers.
 
-### Fix the Workers Builds commands
+### Workers Builds commands
 
-The deploy fails if Cloudflare only runs `npm run build` (`next build`) and then `wrangler deploy`. OpenNext needs its own build so `.open-next` exists.
+Your log showed the failure clearly:
+
+```text
+Executing user build command: npm run build
+> next build --webpack
+...
+ERROR Could not find compiled Open Next config, did you run the build command?
+```
+
+Cloudflare was running plain Next.js only. In this repo, `npm run build` now runs OpenNext, and `open-next.config.ts` tells OpenNext to compile Next via `npm run build:next` (so it does not loop).
 
 In the Cloudflare dashboard → your Worker → **Settings** → **Build**:
 
 | Setting | Value |
 | --- | --- |
-| Build command | `npm run build:cloudflare` |
+| Build command | `npm run build` |
 | Deploy command | `npx wrangler deploy` |
 
-`npm run build:cloudflare` runs `opennextjs-cloudflare build`, which runs Next.js and then produces the Worker output.
+Push these repo changes, then redeploy. You should see `OpenNext — Cloudflare build` in the logs before `wrangler deploy`.
 
 ### First-time setup checklist
 

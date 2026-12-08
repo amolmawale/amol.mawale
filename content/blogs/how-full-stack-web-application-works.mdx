@@ -1,0 +1,695 @@
+---
+title: "How Does a Full Stack Web Application Actually Work?"
+description: "Understand how full stack web applications work, from frontend and backend to APIs, databases, authentication, and deployment."
+date: "2026-12-08"
+author: "Amol Mawale"
+category: "Full Stack Development"
+tags:
+  - Full Stack Development
+  - Web Development
+  - REST API
+  - Backend
+  - Frontend
+  - System Architecture
+featured: true
+published: true
+coverImage: "/images/blogs/full-stack-architecture.svg"
+---
+
+When you open an online store, fill a form, or log into a dashboard, you are using a **web application**. It looks simple on the screen, but behind that screen several systems work together: a browser interface, a server that applies rules, a database that stores data, and a network that carries messages between them.
+
+This guide explains how those pieces fit together. It is written for beginners, students, and junior developers who want a clear mental model of full stack architecture—not a list of buzzwords.
+
+You will learn what the frontend and backend do, why APIs exist, how databases store information, how authentication protects accounts, and how a real shopping flow moves from a button click to a saved order.
+
+## What Is a Full Stack Web Application?
+
+A **full stack web application** is a software system that includes both the parts users see and the parts that run on servers.
+
+### Frontend
+
+The **frontend** is everything that runs in the user's browser (or mobile WebView). It is responsible for:
+
+- Showing pages and layouts
+- Responding to clicks, typing, and navigation
+- Collecting input from forms
+- Calling the backend when data is needed
+- Updating the screen after a response arrives
+
+Without a frontend, users would have no practical way to interact with your product.
+
+### Backend
+
+The **backend** is the server-side part of the application. It is responsible for:
+
+- Receiving HTTP requests
+- Applying business rules (for example, "an order needs at least one item")
+- Talking to the database
+- Checking identity and permissions
+- Returning structured responses, usually as JSON
+
+Without a backend, sensitive logic and private data would live only in the browser—where users can inspect and change them.
+
+### Database
+
+A **database** is a specialized system for storing and retrieving data reliably. User accounts, products, orders, and messages usually live here.
+
+The frontend should not talk to the database directly in a typical production setup. The backend sits in the middle so you can enforce rules, hide secrets, and keep data consistent.
+
+### How the pieces work together
+
+Imagine an online shopping application:
+
+1. The user opens the site in a browser (frontend).
+2. The product list is requested from the server (API call).
+3. The backend queries the products table (database).
+4. The backend returns product JSON.
+5. The frontend renders cards, prices, and "Add to cart" buttons.
+
+A **full stack developer** understands enough of each layer to design features end to end: UI, API, data model, and the security boundaries between them. You do not need to be an expert in every tool, but you do need to know how messages move across the stack.
+
+```mermaid
+flowchart LR
+  U[User] --> F[Frontend<br/>Browser / React]
+  F -->|HTTP HTTPS| B[Backend<br/>API Server]
+  B --> D[(Database)]
+  B --> A[Auth checks]
+  B --> S[Optional file storage]
+```
+
+## Understanding the Frontend
+
+The frontend starts with three foundational web technologies.
+
+### HTML, CSS, and JavaScript
+
+- **HTML** defines structure: headings, paragraphs, buttons, forms, and landmarks.
+- **CSS** defines presentation: layout, color, typography, and responsive behavior.
+- **JavaScript** defines behavior: what happens when the user interacts with the page.
+
+Modern applications often use a library such as **React** on top of these fundamentals. React helps you build the UI from reusable pieces called **components**.
+
+### Components
+
+A component is a self-contained UI unit with its own markup and logic—for example, a product card, a navbar, or a login form. Components make large interfaces easier to reason about because each piece has a clear job.
+
+### State management
+
+**State** is data that can change over time and affects what the UI shows. Examples:
+
+- Text typed into a search box
+- Whether a modal is open
+- Items currently in a shopping cart
+- Loading and error flags while waiting for the server
+
+In small React apps, `useState` and props are often enough. Larger apps may introduce shared state patterns when many distant components need the same data.
+
+### Routing
+
+**Routing** maps URLs to screens. `/products` might show a catalog; `/products/42` might show one product; `/checkout` might show the order form. Client-side routers update the view without a full page reload, which keeps interactions feeling fast.
+
+### Forms, validation, and responsive design
+
+Forms collect user input. **Client-side validation** catches obvious mistakes early (empty email, password too short) and improves feedback. It does **not** replace server-side validation—users can bypass browser checks.
+
+**Responsive design** means the layout adapts to phones, tablets, and desktops so the same application remains usable across devices.
+
+### What happens when a user clicks a button?
+
+Suppose the user clicks **Add to cart**:
+
+1. A click handler runs in JavaScript.
+2. Local state may update immediately (optimistic UI) or wait for the server.
+3. The frontend often sends an HTTP request to the backend.
+4. While waiting, the UI can show a loading state.
+5. When the response arrives, the UI updates the cart count or shows an error.
+
+### A small React example
+
+The following component keeps a local counter and could later call an API. It is a teaching example, not production-ready application code.
+
+```jsx
+import { useState } from "react";
+
+export function AddToCartButton({ productId }) {
+  const [quantity, setQuantity] = useState(0);
+  const [status, setStatus] = useState("idle");
+
+  async function handleClick() {
+    setStatus("loading");
+    try {
+      const response = await fetch("/api/cart", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ productId, quantity: 1 }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Could not update cart");
+      }
+
+      setQuantity((current) => current + 1);
+      setStatus("success");
+    } catch (error) {
+      setStatus("error");
+    }
+  }
+
+  return (
+    <button onClick={handleClick} disabled={status === "loading"}>
+      {status === "loading" ? "Adding…" : `Add to cart (${quantity})`}
+    </button>
+  );
+}
+```
+
+Notice the responsibilities: the button owns interaction and UI feedback. The server owns whether the cart update is actually allowed.
+
+## Understanding the Backend
+
+A **backend server** is a long-running process that listens for network requests—commonly over HTTP or HTTPS—and returns responses.
+
+### Business logic
+
+**Business logic** is the set of rules that define how your product behaves. Examples in a shop:
+
+- A guest can browse products but cannot place an order without logging in
+- Stock cannot go below zero
+- Discount codes expire after a date
+- Only admins can change product prices
+
+These rules belong on the server because the server is under your control.
+
+### Routes, controllers, and middleware
+
+In frameworks such as **Express** for Node.js:
+
+- A **route** matches a method and path, such as `POST /api/orders`
+- A **controller** (or route handler) runs the work for that route
+- **Middleware** runs before (or after) handlers for shared concerns: logging, authentication, parsing JSON bodies, rate limiting
+
+### Validation, errors, auth
+
+- **Input validation** checks that request data has the expected shape and constraints
+- **Error handling** turns failures into clear HTTP status codes and safe messages
+- **Authentication** answers "who is this user?"
+- **Authorization** answers "is this user allowed to do this?"
+
+### A small Node.js and Express example
+
+```js
+import express from "express";
+
+const app = express();
+app.use(express.json());
+
+function requireAuth(req, res, next) {
+  const userId = req.headers["x-user-id"];
+  if (!userId) {
+    return res.status(401).json({ error: "Authentication required" });
+  }
+  req.userId = String(userId);
+  next();
+}
+
+app.post("/api/orders", requireAuth, (req, res) => {
+  const { items } = req.body;
+
+  if (!Array.isArray(items) || items.length === 0) {
+    return res.status(400).json({ error: "Order must include at least one item" });
+  }
+
+  // In a real app, validate stock, prices, and write to a database here.
+  const order = {
+    id: "ord_123",
+    userId: req.userId,
+    items,
+    status: "pending",
+  };
+
+  return res.status(201).json({ order });
+});
+
+app.listen(3001, () => {
+  console.log("API listening on http://localhost:3001");
+});
+```
+
+This example is intentionally simplified. The header-based identity check is only for illustration. Real systems use sessions or tokens, which we cover later.
+
+## What Is an API?
+
+An **API** (Application Programming Interface) is a contract that defines how one program can request services from another.
+
+In web apps, the frontend and backend usually communicate through an **HTTP API**. The frontend does not need to know how the database tables are structured. It only needs to know which endpoints exist, what to send, and what comes back.
+
+### Why APIs matter
+
+APIs create a clean boundary:
+
+- The frontend can change its UI without rewriting database queries
+- The backend can change storage details without forcing every screen to change
+- Mobile apps and web apps can share the same backend
+
+### REST API fundamentals
+
+**REST** is a common style for designing HTTP APIs. Resources are identified by URLs, and HTTP methods describe the action:
+
+| Method | Typical meaning | Example |
+| --- | --- | --- |
+| `GET` | Read data | `GET /api/products` |
+| `POST` | Create data | `POST /api/orders` |
+| `PUT` | Replace a resource | `PUT /api/users/42` |
+| `PATCH` | Partially update | `PATCH /api/users/42` |
+| `DELETE` | Remove a resource | `DELETE /api/cart/items/9` |
+
+### Headers, body, and JSON
+
+- **Request headers** carry metadata such as content type and authorization tokens
+- A **request body** carries data for create/update operations
+- A **response body** carries the result
+- **JSON** (JavaScript Object Notation) is the most common data format for modern APIs
+
+### HTTP status codes
+
+Status codes tell the client how the request went:
+
+- `200 OK` — success
+- `201 Created` — a new resource was created
+- `400 Bad Request` — invalid input
+- `401 Unauthorized` — not authenticated
+- `403 Forbidden` — authenticated but not allowed
+- `404 Not Found` — resource does not exist
+- `500 Internal Server Error` — unexpected server failure
+
+### Practical request and response
+
+Request:
+
+```http
+POST /api/cart HTTP/1.1
+Host: api.example.com
+Content-Type: application/json
+Authorization: Bearer eyJhbGciOi...
+
+{
+  "productId": "prod_18",
+  "quantity": 2
+}
+```
+
+Response:
+
+```http
+HTTP/1.1 201 Created
+Content-Type: application/json
+
+{
+  "cartItem": {
+    "id": "cart_77",
+    "productId": "prod_18",
+    "quantity": 2
+  }
+}
+```
+
+## How Frontend Communicates with Backend
+
+Here is the complete communication path for a typical action.
+
+```mermaid
+sequenceDiagram
+  participant User
+  participant Frontend
+  participant Middleware
+  participant Controller
+  participant Database
+
+  User->>Frontend: Clicks Place order
+  Frontend->>Frontend: Build JSON request
+  Frontend->>Middleware: HTTPS POST /api/orders
+  Middleware->>Middleware: Auth, parse body, validate
+  Middleware->>Controller: Forward request
+  Controller->>Database: Insert order and items
+  Database-->>Controller: Saved rows
+  Controller-->>Frontend: 201 + order JSON
+  Frontend-->>User: Show confirmation
+```
+
+Step by step:
+
+1. The user performs an action in the UI.
+2. The frontend creates a request (URL, method, headers, body).
+3. The browser sends an HTTP/HTTPS request over the network.
+4. The backend receives the request.
+5. Middleware authenticates the user, parses JSON, and may reject bad input early.
+6. A controller runs business logic.
+7. The database is queried or updated.
+8. The backend returns a response with a status code and body.
+9. The frontend updates the UI based on success or failure.
+
+### React `fetch` example
+
+```jsx
+async function placeOrder(items, token) {
+  const response = await fetch("https://api.example.com/api/orders", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ items }),
+  });
+
+  if (!response.ok) {
+    const problem = await response.json().catch(() => ({}));
+    throw new Error(problem.error || "Order failed");
+  }
+
+  return response.json();
+}
+```
+
+The frontend never opens a direct database connection here. It only speaks HTTP to the API.
+
+## Understanding Databases
+
+Applications need memory that survives refresh, redeploy, and server restarts. That durable memory is usually a **database**.
+
+### Relational databases and SQL
+
+**Relational databases** store data in **tables** made of rows and columns. Relationships are expressed with keys. Popular examples include **PostgreSQL** and **MySQL**.
+
+You query them with **SQL** (Structured Query Language):
+
+```sql
+CREATE TABLE users (
+  id SERIAL PRIMARY KEY,
+  email TEXT UNIQUE NOT NULL,
+  password_hash TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+INSERT INTO users (email, password_hash)
+VALUES ('student@example.com', '$2b$10$examplehash');
+
+SELECT id, email, created_at
+FROM users
+WHERE email = 'student@example.com';
+```
+
+Passwords should be stored as **hashes**, never as plain text. The value above is illustrative.
+
+### NoSQL databases
+
+**NoSQL** is a broad category. One common style is document storage, where each record is a flexible document (often JSON-like). **MongoDB** is a widely used document database. Data often lives in **collections** of **documents** instead of tables of rows.
+
+### CRUD
+
+Most applications repeatedly perform **CRUD** operations:
+
+- **Create** — insert a new record
+- **Read** — fetch one or many records
+- **Update** — change existing data
+- **Delete** — remove data
+
+### When to choose SQL vs NoSQL
+
+Choose a relational database when:
+
+- Data has clear relationships (users, orders, order items)
+- You need strong consistency and transactional updates
+- You want mature tooling for joins and constraints
+
+Consider a document database when:
+
+- Documents vary in shape and evolve quickly
+- Your access patterns mostly fetch whole aggregates by ID
+- You intentionally design around denormalized documents
+
+Many teams start with PostgreSQL for general-purpose web apps because transactions and relational modeling fit order and account data well. The right choice depends on requirements, not trends.
+
+## Authentication and Authorization
+
+These two words are often mixed up.
+
+- **Authentication**: proving identity (login)
+- **Authorization**: checking permissions after identity is known
+
+### Registration and login
+
+1. The user registers with email and password.
+2. The backend validates input and stores a password **hash**.
+3. Later, the user logs in with the same credentials.
+4. The backend verifies the password against the hash.
+5. The backend establishes a session or issues a token.
+
+### Password hashing
+
+Hashing transforms a password into a one-way value using algorithms designed for passwords (for example bcrypt, scrypt, or Argon2). Even if a database leak occurs, attackers should not recover original passwords easily. Never store passwords in plain text. Never invent your own crypto.
+
+### Sessions, cookies, and JWT
+
+Common patterns:
+
+- **Server sessions**: the server stores session data and sends a session ID cookie to the browser
+- **JWT (JSON Web Token)**: the server issues a signed token the client sends on later requests
+
+Cookies used for sessions should be marked `HttpOnly` and `Secure` in production so JavaScript cannot read them and they travel only over HTTPS.
+
+### Protected routes and roles
+
+A **protected route** requires a valid authenticated user. **Role-based access control (RBAC)** goes further: an `admin` may update products while a `customer` may only place orders.
+
+```mermaid
+flowchart TD
+  A[User submits login form] --> B[Backend verifies email and password hash]
+  B -->|Invalid| C[Return 401]
+  B -->|Valid| D[Create session or sign JWT]
+  D --> E[Client stores cookie or token]
+  E --> F[Client calls protected API]
+  F --> G{Token or session valid?}
+  G -->|No| H[Reject request]
+  G -->|Yes| I{Role allowed?}
+  I -->|No| J[Return 403]
+  I -->|Yes| K[Run business logic]
+```
+
+### Security habits that matter early
+
+- Hash passwords with a proven library
+- Expire sessions and rotate secrets
+- Authorize on every sensitive backend action, not only in the UI
+- Treat the frontend as untrusted input
+
+## Complete Real-World Example: Online Shopping Flow
+
+Walk through a shopping application as one story.
+
+1. **User visits the website**  
+   The browser loads HTML, CSS, and JavaScript. React mounts the storefront shell.
+
+2. **User registers or logs in**  
+   Credentials go to `POST /api/auth/login`. The backend verifies the password hash and returns a session cookie or JWT.
+
+3. **User browses products**  
+   The catalog page calls `GET /api/products`. The backend queries the products table and returns JSON. The frontend renders the list.
+
+4. **User adds a product to cart**  
+   The UI calls `POST /api/cart` with a product ID and quantity. The backend checks stock and saves the cart line for that user.
+
+5. **User places an order**  
+   Checkout calls `POST /api/orders`. The backend validates the cart, recalculates prices on the server (never trust client-only totals), and starts a transaction.
+
+6. **Database stores the order**  
+   An `orders` row and related `order_items` rows are inserted. Stock quantities decrease. The cart can be cleared.
+
+7. **Frontend shows confirmation**  
+   The API returns the new order ID and status. The UI navigates to an order confirmation screen.
+
+Every important rule—price integrity, stock checks, identity—belongs on the backend, even if the frontend also provides helpful validation.
+
+## System Architecture Diagram
+
+```mermaid
+flowchart TB
+  Browser[Browser / React Frontend]
+  API[Backend API / Node.js Express]
+  Logic[Business Logic Layer]
+  DB[(PostgreSQL or MongoDB)]
+  Auth[Authentication Service<br/>sessions or JWT]
+  Files[Optional Object Storage<br/>product images]
+
+  Browser -->|HTTPS JSON| API
+  API --> Auth
+  API --> Logic
+  Logic --> DB
+  Logic --> Files
+  Auth --> DB
+```
+
+How to read this diagram:
+
+- The **browser** never receives database credentials.
+- All client traffic arrives at the **API** over HTTPS.
+- **Authentication** gates protected operations.
+- **Business logic** decides what is allowed before touching storage.
+- The **database** holds durable application state.
+- **Object storage** (optional) holds large files such as product images more efficiently than a relational table.
+
+This layered shape is intentionally simple. Large companies may add message queues, search engines, and multiple services. The same ideas still apply: clear boundaries, trusted server logic, and protected data stores.
+
+## Deployment and Hosting
+
+### Local development vs production
+
+- **Local development** runs on your machine with developer settings, hot reload, and test data.
+- **Production** is the public environment: hardened configuration, real secrets, monitoring, and HTTPS.
+
+### Hosting the layers
+
+Typical split:
+
+- **Frontend hosting**: static assets or a Node host for server-rendered apps. Platforms such as **Vercel** are common examples for frontend-centric deployments.
+- **Backend hosting**: a virtual machine, container platform, or serverless functions. Cloud providers such as **AWS** are common examples.
+- **Database hosting**: managed PostgreSQL/MySQL/MongoDB services so backups, patching, and failover are handled by a provider.
+
+These services are examples, not requirements. Many valid hosting combinations exist.
+
+### Environment variables
+
+Secrets and environment-specific values—database URLs, API keys, JWT secrets—belong in **environment variables**, not in source control.
+
+### Domains, HTTPS, CI/CD, and Git
+
+- A **domain name** points users to your deployment.
+- **HTTPS** encrypts traffic between browser and server.
+- **Git** and **GitHub** (or similar) store source history and enable collaboration.
+- **CI/CD** pipelines run tests and deploy automatically when changes are merged.
+
+## Security Considerations
+
+Security is part of architecture, not an optional afterthought.
+
+| Concern | Why it matters | Practical habit |
+| --- | --- | --- |
+| Input validation | Attackers send unexpected payloads | Validate on the server every time |
+| SQL injection | Malicious SQL can read or wipe data | Use parameterized queries / ORM bindings |
+| XSS | Injected scripts can steal sessions | Escape output; sanitize rich text |
+| CSRF | Browsers may send cookies to your site unintentionally | Use anti-CSRF strategies for cookie sessions |
+| HTTPS | Stops casual eavesdropping | Terminate TLS in production |
+| Password hashing | Protects users after breaches | Use bcrypt/scrypt/Argon2 |
+| Rate limiting | Slows brute force and abuse | Limit login and sensitive endpoints |
+| Secrets | Leaked keys compromise systems | Keep secrets in env vars / secret managers |
+| Authorization checks | UI hiding is not protection | Enforce permissions in backend code |
+
+## Performance and Scalability
+
+**Performance** is how fast one request or page feels. **Scalability** is how well the system handles growth in users and data.
+
+Helpful techniques:
+
+- **Caching** stores expensive results temporarily (page fragments, API responses, query results)
+- **Database indexing** speeds up common lookups such as `WHERE email = ?`
+- **Pagination** returns products in pages instead of millions of rows at once
+- **Image optimization** serves correctly sized, compressed images
+- **Lazy loading** loads code or media only when needed
+- **CDN** (Content Delivery Network) serves static files from locations closer to users
+- **Load balancing** spreads traffic across multiple server instances
+- **Horizontal scaling** adds more machines rather than only enlarging one machine
+- **Database optimization** includes good schema design, indexes, and careful queries
+
+Improve the slowest real bottleneck first. Premature scaling complexity often creates more problems than it solves for early projects.
+
+## Common Beginner Mistakes
+
+1. **Mixing frontend and backend responsibilities** — Putting secret rules only in the browser.
+2. **Exposing API secrets** — Shipping private keys in frontend code or public repositories.
+3. **Not validating user input** — Trusting anything that arrives in a request body.
+4. **Storing passwords insecurely** — Plain text or weak custom encoding.
+5. **Ignoring error handling** — Crashing on unexpected input or returning vague failures.
+6. **Poor database design** — No keys, duplicated conflicting data, or missing indexes on hot queries.
+7. **Not handling loading states** — Leaving users unsure whether a click worked.
+8. **Ignoring mobile responsiveness** — Designing only for a wide desktop screen.
+9. **Not testing applications** — Shipping paths that break on empty carts, bad tokens, or network failures.
+
+Each mistake is common because the happy path works in demos. Real users and attackers do not stay on the happy path.
+
+## Best Practices
+
+Use this checklist when building maintainable full stack applications:
+
+- Keep a clear boundary between UI code and server code
+- Validate and authorize on the server for every sensitive action
+- Store passwords only as modern password hashes
+- Use HTTPS in production
+- Keep secrets out of git
+- Model data deliberately before coding features
+- Return consistent API errors and success shapes
+- Show loading, empty, and error states in the UI
+- Write automated tests for critical flows (auth, checkout, permissions)
+- Log enough to diagnose failures without logging secrets
+- Document your main API endpoints and data models
+- Deploy through a repeatable process, not one-off manual steps
+
+## Conclusion
+
+A full stack web application is a conversation between layers. The frontend presents the product and captures intent. The API carries that intent as HTTP messages. The backend applies business rules and authentication. The database remembers durable state. Deployment and security practices keep the system available and trustworthy as real users arrive.
+
+Reading about architecture helps, but building teaches faster. Create a small project with registration, a protected list of items, and a create form. Follow one request from the button click to the database row and back to the UI. That single path will make the rest of this guide concrete.
+
+## Frequently Asked Questions
+
+### Can a web application work without a backend?
+
+Yes, for limited cases. A purely static site can show content without a custom backend. As soon as you need private user data, shared state, payments, or secrets, you almost always need server-side code.
+
+### Is a database mandatory?
+
+Not for every demo. Some tools store temporary state in memory or in the browser. Any application that must remember users, orders, or content across devices and restarts needs durable storage—usually a database.
+
+### What is the difference between frontend and backend?
+
+The frontend runs closest to the user and focuses on interface and interaction. The backend runs on infrastructure you control and focuses on rules, data access, and security.
+
+### What is the role of an API?
+
+An API is the agreed interface that lets the frontend request work from the backend without knowing internal implementation details.
+
+### What is the difference between React and Node.js?
+
+React is a library for building user interfaces, primarily in the browser. Node.js is a JavaScript runtime commonly used to build backend services. They can appear in the same project, but they solve different problems.
+
+### What should beginners learn first?
+
+Learn HTML, CSS, and basic JavaScript first. Then build a simple UI. Next, learn how HTTP requests work. After that, add a small backend and a database. Authentication should come only after you can move data safely through the stack.
+
+## Glossary
+
+- **API** — A defined way for programs to communicate.
+- **Authorization** — Deciding whether an authenticated user may perform an action.
+- **Authentication** — Verifying who a user is.
+- **Backend** — Server-side application code and services.
+- **CRUD** — Create, Read, Update, Delete operations on data.
+- **CDN** — A distributed network that serves static files closer to users.
+- **Component** — A reusable UI building block.
+- **Cookie** — Small data the browser stores and may send with requests.
+- **Database** — A system optimized for storing and querying data.
+- **Endpoint** — A specific API URL and method combination.
+- **Frontend** — The user-facing part of a web application.
+- **Full stack** — Working across frontend, backend, and data layers.
+- **HTTPS** — HTTP over encrypted TLS connections.
+- **JSON** — A text format for structured data.
+- **JWT** — A signed token format often used for API authentication.
+- **Middleware** — Reusable request-processing functions on the server.
+- **ORM** — A tool that maps objects to database records.
+- **REST** — A common style for designing HTTP resource APIs.
+- **Route** — A mapping from URL and method to handler logic.
+- **Session** — Server-recognized login state across requests.
+- **SQL** — Language used to query relational databases.
+- **State** — Data that changes and drives UI behavior.
+
+---
+
+*SEO title suggestion: How Does a Full Stack Web Application Actually Work? A Complete Guide*  
+*Suggested URL: `/blogs/how-full-stack-web-application-works`*

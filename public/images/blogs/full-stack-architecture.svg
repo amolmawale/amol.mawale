@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="Full stack web application architecture diagram cover">
+  <defs>
+    <linearGradient id="fsBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0B0D10"/>
+      <stop offset="100%" stop-color="#191F27"/>
+    </linearGradient>
+    <linearGradient id="fsAccent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#7AA2FF"/>
+      <stop offset="100%" stop-color="#C5D0FF"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#fsBg)"/>
+  <g opacity="0.18" stroke="#C5D0FF" stroke-width="1">
+    <path d="M0 105 H1200 M0 210 H1200 M0 315 H1200 M0 420 H1200 M0 525 H1200"/>
+    <path d="M150 0 V630 M300 0 V630 M450 0 V630 M600 0 V630 M750 0 V630 M900 0 V630 M1050 0 V630"/>
+  </g>
+  <text x="80" y="120" fill="#A0A8B5" font-family="Georgia, serif" font-size="28">Full Stack Development</text>
+  <text x="80" y="200" fill="#F5F7FA" font-family="Georgia, serif" font-size="56">How a web app</text>
+  <text x="80" y="270" fill="#F5F7FA" font-family="Georgia, serif" font-size="56">actually works</text>
+  <g font-family="Segoe UI, Arial, sans-serif" font-size="22" fill="#0B0D10">
+    <rect x="80" y="360" width="220" height="64" rx="16" fill="url(#fsAccent)"/>
+    <text x="120" y="400">Frontend</text>
+    <rect x="360" y="360" width="220" height="64" rx="16" fill="url(#fsAccent)"/>
+    <text x="415" y="400">API / Backend</text>
+    <rect x="640" y="360" width="220" height="64" rx="16" fill="url(#fsAccent)"/>
+    <text x="695" y="400">Database</text>
+  </g>
+  <path d="M300 392 H360" stroke="#C5D0FF" stroke-width="3"/>
+  <path d="M580 392 H640" stroke="#C5D0FF" stroke-width="3"/>
+  <text x="80" y="520" fill="#A0A8B5" font-family="Segoe UI, Arial, sans-serif" font-size="24">Browser - HTTP - Server - Data</text>
+</svg>

@@ -1,12 +1,11 @@
-import { compileMDX } from "next-mdx-remote/rsc";
 import fs from "node:fs";
 import path from "node:path";
 import GithubSlugger from "github-slugger";
 import matter from "gray-matter";
 import readingTime from "reading-time";
 import { z } from "zod";
-import { mdxCompileOptions } from "@/lib/mdx-options";
 import { profile } from "@/data/profile";
+import { blogFiles } from "@/generated/blog-files";
 import { dateValue } from "@/lib/format";
 import type { BlogPost, BlogSummary, TocItem } from "@/types/content";
 
@@ -54,7 +53,7 @@ function extractToc(markdown: string): TocItem[] {
   return items;
 }
 
-function readPostFile(fileName: string): BlogPost {
+function parsePostFile(fileName: string, raw: string): BlogPost {
   const slug = fileName.replace(/\.mdx?$/, "");
   if (!slugPattern.test(slug)) {
     throw new Error(
@@ -62,7 +61,6 @@ function readPostFile(fileName: string): BlogPost {
     );
   }
 
-  const raw = fs.readFileSync(path.join(blogDirectory, fileName), "utf8");
   const parsed = matter(raw);
   const frontmatter = frontmatterSchema.safeParse(parsed.data);
 
@@ -91,27 +89,16 @@ function readPostFile(fileName: string): BlogPost {
 }
 
 export async function getAllPosts() {
-  if (!fs.existsSync(blogDirectory)) return [];
+  const entries: Array<[string, string]> = fs.existsSync(blogDirectory)
+    ? fs
+        .readdirSync(blogDirectory)
+        .filter((file) => file.endsWith(".mdx") || file.endsWith(".md"))
+        .map((file) => [file, fs.readFileSync(path.join(blogDirectory, file), "utf8")])
+    : Object.entries(blogFiles);
 
-  const posts = fs
-    .readdirSync(blogDirectory)
-    .filter((file) => file.endsWith(".mdx") || file.endsWith(".md"))
-    .map(readPostFile)
+  return entries
+    .map(([fileName, raw]) => parsePostFile(fileName, raw))
     .sort((a, b) => dateValue(b.date) - dateValue(a.date));
-
-  for (const post of posts) {
-    await compileMDX({
-      source: post.content,
-      options: {
-        blockJS: true,
-        blockDangerousJS: true,
-        parseFrontmatter: false,
-        mdxOptions: mdxCompileOptions,
-      },
-    });
-  }
-
-  return posts;
 }
 
 export async function getPublishedPosts() {

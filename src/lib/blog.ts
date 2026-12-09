@@ -1,5 +1,4 @@
 import { compileMDX } from "next-mdx-remote/rsc";
-import { cacheLife } from "next/cache";
 import fs from "node:fs";
 import path from "node:path";
 import GithubSlugger from "github-slugger";
@@ -92,13 +91,6 @@ function readPostFile(fileName: string): BlogPost {
 }
 
 export async function getAllPosts() {
-  "use cache";
-  if (process.env.NODE_ENV === "production") {
-    cacheLife("max");
-  } else {
-    cacheLife({ stale: 0, revalidate: 1, expire: 60 });
-  }
-
   if (!fs.existsSync(blogDirectory)) return [];
 
   const posts = fs
